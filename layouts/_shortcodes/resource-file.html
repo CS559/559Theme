@@ -1,7 +1,13 @@
-{{/* just returns a link to a page resource - actually makes a line, using the name */}}
+{{- /*
+  resource-file — a link to a page resource, using the file name as the link text by default.
+  usage: {{< resource-file "data.csv" >}}              link text is "data.csv"
+         {{< resource-file "data.csv" "the dataset" >}} link text is "the dataset"
+  params: 0 = page resource name (required); 1 = link text (default: the resource name). Errors if not found.
+*/ -}}
 {{- $name := .Get 0 }}
+{{- $text := .Get 1 | default $name }}
 {{- with .Page.Resources.GetMatch $name }}
-    <a href="{{- .RelPermalink }}">{{ $name }}</a>
+    <a href="{{- .RelPermalink }}">{{ $text }}</a>
 {{- else }}
     {{  errorf "resource-file couldn't open '%s':" $name -}}
 {{- end }}

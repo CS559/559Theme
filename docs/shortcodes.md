@@ -13,7 +13,7 @@ Header convention (top of each shortcode):
 */ -}}
 ```
 
-52 shortcodes: 48 active, 4 deprecated/dead-weight. Deep-dives: `link` → `docs/link-shortcode.md`; course-data shortcodes (`assign-*`, `reading`, `mod*`, `page`) → `docs/data-contracts.md`; math (`math`, `displaymath`, `eqref`) → `docs/math.md`.
+55 shortcodes: 51 active, 4 deprecated/dead-weight. Deep-dives: `link` → `docs/link-shortcode.md`; course-data shortcodes (`assign-*`, `reading`, `mod*`, `page`) → `docs/data-contracts.md`; math (`math`, `displaymath`, `eqref`) → `docs/math.md`.
 
 ## Index
 
@@ -26,6 +26,7 @@ Header convention (top of each shortcode):
 | [`assign-link`](#assign-link) | `assign-link.html` | should take two (three) parameters: the key for the assignment and a list of optional modifier words, which might be due, short (more to be added) |  |
 | [`assign-linkonly`](#assign-linkonly) | `assign-linkonly.html` | emit just the Canvas URL for an assignment key (no anchor tag). |  |
 | [`bold-red`](#bold-red) | `bold-red.md` | wrap inner text in <span class="boldred"> (bold-red emphasis). |  |
+| [`cell`](#cell) | `cell.html` | one cell inside {{<row>}}. Inner content is run through markdownify, |  |
 | [`comment`](#comment) | `comment.html` | ignore - I have no idea why it doesn't put the content as an HTML comment |  |
 | [`content`](#content) | `content.md` | include the CONTENT from another PAGE |  |
 | [`debugurl`](#debugurl) | `debugurl.html` | DEV helper: a dimbox showing Site.BaseURL and a sample resource's |  |
@@ -58,14 +59,16 @@ Header convention (top of each shortcode):
 | [`prev`](#prev) | `prev.html` | link to the "previous" page in the section (Hugo's .Page.Next). |  |
 | [`quote`](#quote) | `quote.html` | a <blockquote> of the inner markdown, with an optional citation. |  |
 | [`reading-link`](#reading-link) | `reading-link.html` | link to one resource of a reading in data/readings.yaml |  |
-| [`reading`](#reading) | `reading.html` | look up a reading and put the html in the page |  |
-| [`resource-file`](#resource-file) | `resource-file.html` | just returns a link to a page resource - actually makes a line, using the name |  |
+| [`reading`](#reading) | `reading.html` | Look up a reading and display it in the course-specific format. |  |
+| [`resource-file`](#resource-file) | `resource-file.html` | a link to a page resource, using the file name as the link text by default. |  |
 | [`resource-image`](#resource-image) | `resource-image.html` | a <figure> for an image resource, linking the full image to a fitted copy. | deprecated |
 | [`resource-link`](#resource-link) | `resource-link.html` | just returns a link to a page resource |  |
 | [`resource-svg`](#resource-svg) | `resource-svg.html` | render an SVG page resource as a figure, inline SVG, highlighted source, or a link. |  |
 | [`rimage`](#rimage) | `rimage.html` | the preferred way to include an image. Supports captions, attributions, and REAL resizing. |  |
+| [`row`](#row) | `row.html` | one row inside {{<table>}}. Optional "bg"/"fg" params set the row's |  |
 | [`snippet`](#snippet) | `snippet.html` | inserts a markdown snippet from assets |  |
 | [`static`](#static) | `static.html` | a root-relative URL (relURL) to a file in static/ (a bare string, not a tag). |  |
+| [`table`](#table) | `table.html` | container for a hand-built table whose rows/cells support markdown |  |
 | [`tableofcontents`](#tableofcontents) | `tableofcontents.html` | render the current page's table of contents inline |  |
 | [`teasehtml`](#teasehtml) | `teasehtml.html` | render another page using its "summary" view, with NO wrapper div. |  |
 | [`teaser`](#teaser) | `teaser.md` | embed another page's "summary" view inside <div class="teaser">. |  |
@@ -158,6 +161,22 @@ wrap inner text in <span class="boldred"> (bold-red emphasis).
 ```text
 usage: {{% bold-red %}}important{{% /bold-red %}}
 params: none; takes inner content.
+```
+
+### cell
+
+<sup>`layouts/_shortcodes/cell.html`</sup>
+
+one cell inside {{<row>}}. Inner content is run through markdownify,
+
+```text
+so plain text, inline formatting/HTML (e.g. <br> for a second line), and
+block content like bullet lists all work.
+Optional "span" param (any truthy value) makes the cell span every column
+of the row; it reads the enclosing {{<table cols="N">}}'s "cols" param.
+Optional "class" param adds class(es) to the cell.
+usage: {{<cell>}}Sep 9<br>Lecture:{{</cell>}}
+       {{<cell span="true">}}...{{</cell>}}
 ```
 
 ### comment
@@ -570,6 +589,8 @@ params: 0 = citation (optional, markdown, shown in <cite>); inner = the quote bo
 link to one resource of a reading in data/readings.yaml
 
 ```text
+   this should be durable across semesters: it only looks at standard fields
+
    Where `reading` prints a reading's whole citation, `reading-link` makes a
    single <a> pointing at one of its resources, so a reading can be referred
    to inline in prose.
@@ -601,27 +622,26 @@ link to one resource of a reading in data/readings.yaml
 
 <sup>`layouts/_shortcodes/reading.html`</sup>
 
-look up a reading and put the html in the page
+Look up a reading and display it in the course-specific format.
 
 ```text
-look up a reading and put the html in the page
-       usage: {{< reading "reading-id" "assignment" >}}
-       where "reading-id" is the key in data/readings.yaml
-       and "type" is the kind of reading
-       "required" "optional" "alternate" etc.
+Look up a reading and display it in the course-specific format.
 
-       Each readings.yaml entry is a map: .html is the rendered citation,
-       alongside the individual fields (title, cfile, doi, url, ...).
+This is by definition course-ideosyncratic, so it must be per-course.
+
+Creat an override for this shortcode in the site's layouts/_shortcodes
 ```
 
 ### resource-file
 
 <sup>`layouts/_shortcodes/resource-file.html`</sup>
 
-just returns a link to a page resource - actually makes a line, using the name
+a link to a page resource, using the file name as the link text by default.
 
 ```text
-just returns a link to a page resource - actually makes a line, using the name
+usage: {{< resource-file "data.csv" >}}              link text is "data.csv"
+       {{< resource-file "data.csv" "the dataset" >}} link text is "the dataset"
+params: 0 = page resource name (required); 1 = link text (default: the resource name). Errors if not found.
 ```
 
 ### resource-image ⚠️ deprecated
@@ -677,19 +697,30 @@ and figure (captions), so the caption is sized to the width of the image (captio
 
 Unlike resource-image it uses WIDTH, not SIZE — we need the width for the figure/caption sizing.
 
-Resizing behaviour (raster only; SVGs are vector and are never re-encoded, width just sets CSS):
-  - width is a number (px)  -> a copy Fit to that width is generated and shown; the figure links to the original.
-  - width is a percent      -> the file is Fit to (percent x an assumed content-column width, default 800px,
-                               set params.imageColumnWidth to tune) and a build warning notes it is approximate;
-                               the figure CSS still uses the literal % so layout stays fluid.
-  - width="native"          -> no resizing; the image is shown at its native pixel size and the figure is sized
-                               to match (raster only — it is an error on an SVG). Use for small images you do
-                               not want stretched, or when you deliberately want full resolution inline.
-  - .Fit never upscales, and we skip generating a copy entirely when the target is >= the image's native width,
-    so small images are never blown up and never get a pointless "full size" link.
+Resizing behaviour (raster: real derivatives via .Fit; SVG: vector, never re-encoded, width only ever
+affects CSS/layout, never the file itself):
+  - width is a number (px)  -> raster: a copy Fit to that width is generated and shown; figure links to the
+                               original. SVG: no derivative (can't re-encode a vector); the figure's CSS
+                               width is set to the literal px value, and it links to the original (since it's
+                               being shown smaller than the file's own size).
+  - width is a percent      -> raster: the file is Fit to (percent x an assumed content-column width,
+                               default 800px, set params.imageColumnWidth to tune) and a build warning notes
+                               it is approximate; the figure CSS still uses the literal % so layout stays
+                               fluid. SVG: the figure's CSS width is set to the literal percent; links to
+                               the original.
+  - width="native"          -> raster: no resizing; the image is shown at its native pixel size and the
+                               figure is sized to match. SVG: no CSS width is imposed at all — the figure
+                               shrinks to hug whatever intrinsic size the SVG file itself declares (still
+                               capped at 100% of the content column like any image, so it can't overflow the
+                               page). Either way, native means "shown exactly as the file declares itself",
+                               so there's no zoom link (linking to itself would be a no-op).
+  - .Fit never upscales, and we skip generating a raster copy entirely when the target is >= the image's
+    native width, so small raster images are never blown up and never get a pointless "full size" link.
 
-The <figure> links to the ORIGINAL file only when a smaller copy is actually shown (so the link is a real
-"see it bigger", never a no-op self-link).
+The <figure> links to the ORIGINAL file whenever the display is not already at full/native size: for raster
+that means an actual smaller derivative is shown; for SVG (which has no derivative to compare against) that
+means any width other than "native" — including the 80% default — since even a CSS-shrunk SVG is still the
+same file at reduced display size. This keeps the link a real "see it bigger", never a no-op self-link.
 
 arguments:
   src      - the resource name (required)
@@ -700,6 +731,18 @@ arguments:
   caption  - caption for the image (default "")
   attr     - attribution for the image (default "")
   attrlink - link for the attribution (default "")
+```
+
+### row
+
+<sup>`layouts/_shortcodes/row.html`</sup>
+
+one row inside {{<table>}}. Optional "bg"/"fg" params set the row's
+
+```text
+background/text color to any CSS color value. Optional "class" param adds
+class(es) to the row, for formatting beyond bg/fg.
+usage: {{<row bg="#375623" fg="white">}} {{<cell>}}...{{</cell>}} {{</row>}}
 ```
 
 ### snippet
@@ -727,6 +770,19 @@ a root-relative URL (relURL) to a file in static/ (a bare string, not a tag).
 ```text
 usage: <img src="{{< static "img/logo.png" >}}">
 params: 0 = path under static/. (cf. assetlink = for assets/ pipeline resources.)
+```
+
+### table
+
+<sup>`layouts/_shortcodes/table.html`</sup>
+
+container for a hand-built table whose rows/cells support markdown
+
+```text
+content (including bullet lists) and per-row background colors.
+Set "cols" to the table's column count if any cell uses span="true".
+Optional "class" param adds extra class(es) alongside "sc-table".
+usage: {{<table cols="4">}} {{<row>}}...{{</row>}} {{</table>}}
 ```
 
 ### tableofcontents
