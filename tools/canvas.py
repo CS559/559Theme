@@ -25,10 +25,15 @@ import requests
 import yaml
 
 CONFIG_FILENAME = ".canvas.yaml"
+TIMEOUT = 30  # seconds per HTTP request
 
 
 class CanvasConfigError(Exception):
     """Raised when `.canvas.yaml` can't be found or is missing required keys."""
+
+
+class CanvasAPIError(Exception):
+    """Raised when a Canvas GET returns an HTTP error (bad token, path, course...)."""
 
 
 def _find_site_root(start: Path) -> Path:
@@ -74,16 +79,37 @@ def _decode_json(r: requests.Response, path: str):
         return None
 
 
-def _get_paginated(server: str, token: str, path: str, *, max_pages: int = 250,
+def _check_status(r: requests.Response, path: str):
+    """Raise CanvasAPIError for a non-2xx response, with Canvas's message if any."""
+    if r.ok:
+        return
+    try:
+        body = r.json()
+        errors = body.get("errors") if isinstance(body, dict) else None
+        detail = "; ".join(e.get("message", str(e)) if isinstance(e, dict) else str(e)
+                           for e in errors) if isinstance(errors, list) else str(errors or body)
+    except ValueError:
+        detail = r.text[:200]
+    raise CanvasAPIError("GET {} failed: HTTP {} {}: {}".format(
+        path, r.status_code, r.reason, detail))
+
+
+def _get_paginated(session: requests.Session, server: str, path: str, *, max_pages: int = 250,
                     per_page: int = 100, params: dict | None = None):
-    """GET `path`, following Canvas's Link: rel="next" pagination."""
+    """GET `path`, following Canvas's Link: rel="next" pagination.
+
+    `session` must carry the auth header. Raises CanvasAPIError on HTTP errors.
+    """
     payload = {"per_page": per_page, **(params or {})}
     start = time.time()
     page = 1
-    r = requests.get(_build_url(server, path), headers=_build_header(token), params=payload)
+    r = session.get(_build_url(server, path), params=payload, timeout=TIMEOUT)
+    _check_status(r, path)
     results = _decode_json(r, path)
     while "next" in r.links and page < max_pages:
-        r = requests.get(r.links["next"]["url"], headers=_build_header(token), params=payload)
+        # The next link already carries every query parameter - don't resend them.
+        r = session.get(r.links["next"]["url"], timeout=TIMEOUT)
+        _check_status(r, path)
         page += 1
         page_results = _decode_json(r, path)
         if page_results is not None:
@@ -130,35 +156,44 @@ class Canvas:
             server, token, course, staff, site
         )
         self._creq_cache: dict[tuple, Any] = {}
+        # One connection (and auth header) reused across all requests.
+        self._session = requests.Session()
+        self._session.headers.update(_build_header(self.token))
 
     # ---- basic requests ---------------------------------------------------
     def req(self, path: str, *, params: dict | None = None):
-        return _get_paginated(self.server, self.token, path, params=params)
+        """GET `path` (all pages). Raises CanvasAPIError on HTTP errors."""
+        return _get_paginated(self._session, self.server, path, params=params)
 
-    def _put_or_post(self, method, path: str, data, verbose: bool = False, *, json_data: bool = False):
+    def _put_or_post(self, method: str, path: str, data, verbose: bool = False, *, json_data: bool = False):
         url = _build_url(self.server, path)
         if verbose:
             print("URL:", url)
             print("Data({}):".format("json" if json_data else "data"), data)
         kwargs = {"json": data} if json_data else {"data": data}
-        r = method(url, headers=_build_header(self.token), **kwargs)
+        r = self._session.request(method, url, timeout=TIMEOUT, **kwargs)
         if verbose:
             print("Got back:", r)
         return r.json()
 
     def put(self, path: str, *, data=None, verbose: bool = False):
-        return self._put_or_post(requests.put, path, data or {}, verbose)
+        return self._put_or_post("PUT", path, data or {}, verbose)
 
     def post(self, path: str, *, data=None, verbose: bool = False, json_data: bool = False):
-        return self._put_or_post(requests.post, path, data or {}, verbose, json_data=json_data)
+        return self._put_or_post("POST", path, data or {}, verbose, json_data=json_data)
 
     def delete(self, path: str, *, verbose: bool = False):
-        return self._put_or_post(requests.delete, path, None, verbose)
+        return self._put_or_post("DELETE", path, None, verbose)
 
     # ---- course-scoped requests --------------------------------------------
     def creq(self, path: str, *, params: dict | None = None, no_cache: bool = False):
-        """GET `courses/{course}/{path}`, cached per-instance by (path, params)."""
-        key = (path, tuple(sorted((params or {}).items())))
+        """GET `courses/{course}/{path}`, cached per-instance by (path, params).
+
+        List-valued params (e.g. ``{"include[]": ["email", "enrollments"]}``)
+        are fine. The cached result is shared between calls - don't mutate it.
+        """
+        key = (path, tuple(sorted(
+            (k, tuple(v) if isinstance(v, list) else v) for k, v in (params or {}).items())))
         if no_cache or key not in self._creq_cache:
             self._creq_cache[key] = self.req("courses/{}/{}".format(self.course, path), params=params)
         return self._creq_cache[key]
