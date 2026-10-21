@@ -6,11 +6,16 @@ Run it from anywhere inside the course repo::
 
     python themes/559Theme/tools/roster-csv.py            # -> ./roster.csv
     python themes/559Theme/tools/roster-csv.py -o foo.csv
+    python themes/559Theme/tools/roster-csv.py -c 476055 -o roster25.csv
+    python themes/559Theme/tools/roster-csv.py -c course25 -o roster25.csv
 
 The script locates the site root by walking up from the current directory
 looking for ``hugo.toml`` (override with ``--site``) and reads students
 through `canvas.Canvas` (which in turn reads `.canvas.yaml` at that same
-site root).
+site root). ``--course`` overrides the course ID from ``.canvas.yaml``, e.g.
+to pull a previous semester's roster with the same token. It takes either a
+numeric Canvas course ID or the name of a key in ``.canvas.yaml`` (such as
+``course25``) whose value is the ID.
 
 Only student enrollments that are active or invited are included. Asking
 Canvas for ``enrollment_type=student`` already leaves out instructional
@@ -121,6 +126,17 @@ def write_roster(c: canvas.Canvas, path: Path):
         len(rows), path, " (skipped {})".format(skipped) if skipped else ""))
 
 
+def resolve_course(site: Path, course: str | None) -> str | None:
+    """A numeric course ID as-is; otherwise look it up as a .canvas.yaml key."""
+    if course is None or course.isdigit():
+        return course
+    config = canvas._load_config(site)
+    if course not in config:
+        die("{!r} is neither a course ID nor a key in {}".format(
+            course, site / canvas.CONFIG_FILENAME))
+    return str(config[course])
+
+
 def main():
     parser = argparse.ArgumentParser(description=(__doc__ or "").strip().split("\n")[0])
     parser.add_argument(
@@ -134,12 +150,18 @@ def main():
         default=Path("roster.csv"),
         help="CSV file to write (default: roster.csv in the current directory)",
     )
+    parser.add_argument(
+        "-c", "--course",
+        help="Canvas course ID, or a key in .canvas.yaml naming one, e.g. course25 "
+             "(default: `course` from .canvas.yaml)",
+    )
     args = parser.parse_args()
 
     site = args.site.resolve() if args.site else find_site_root(Path.cwd().resolve())
     print("site root: {}".format(site))
 
-    c = canvas.Canvas(site=site)
+    c = canvas.Canvas(site=site, course=resolve_course(site, args.course))
+    print("course: {}".format(c.course))
     write_roster(c, args.output)
 
 
