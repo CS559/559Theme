@@ -26,13 +26,19 @@ import datetime
 import sys
 from pathlib import Path
 from typing import NoReturn
+from zoneinfo import ZoneInfo
 
 import yaml
 from dateutil.parser import isoparse
 
 import canvas
 
-DEFAULT_DATE = datetime.datetime(2024, 1, 1)
+DEFAULT_DATE = datetime.datetime(2024, 1, 1, tzinfo=datetime.timezone.utc)
+
+# Canvas returns UTC timestamps; convert to the course's local time before
+# formatting, or late-evening deadlines show up as the next day. zoneinfo
+# applies CDT/CST (daylight saving) per date automatically.
+LOCAL_TZ = ZoneInfo("America/Chicago")
 
 
 def die(message: str) -> NoReturn:
@@ -60,7 +66,7 @@ def parse_due_lock(a: dict, slug: str) -> tuple[datetime.datetime, datetime.date
     """Parse an assignment's due/lock dates, warning and defaulting when absent.
 
     `lock` falls back to `due` (matching the documented `assigns.yaml` contract)
-    when Canvas has no lock date.
+    when Canvas has no lock date. Both are returned in `LOCAL_TZ`.
     """
     due = DEFAULT_DATE
     if a["due_at"]:
@@ -72,7 +78,7 @@ def parse_due_lock(a: dict, slug: str) -> tuple[datetime.datetime, datetime.date
         lock = isoparse(a["lock_at"])
     else:
         print("Warning {} has no lock date!".format(slug))
-    return due, lock
+    return due.astimezone(LOCAL_TZ), lock.astimezone(LOCAL_TZ)
 
 
 def assignment_type(a: dict) -> str:

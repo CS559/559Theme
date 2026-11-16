@@ -61,6 +61,10 @@ design-exercise-1-1:
   lock_string: # short human form
 ```
 
+All dates are in US Central time (`America/Chicago`, CDT/CST per date),
+converted from Canvas's UTC by `tools/assigns-yaml.py`, so the `_string`
+forms match the dates Canvas shows students.
+
 **Consumers.** `assign-link` (full-featured) and `assign-linkonly` (bare URL,
 no anchor tag — takes only the key, no modifiers or page-path arg):
 
