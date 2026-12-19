@@ -238,6 +238,21 @@ following have already been needed on other 559Theme sites:
 your local `hugo version` — CI should build with the same Hugo you tested
 against, not a stale pin.
 
+**While you're in the workflow, check the GitHub Actions versions.** This is
+not a Hugo issue, but it turns up at the same time. GitHub has deprecated
+Node 20, and the run page shows an annotation naming each action that still
+targets it (`gh run view <id>` lists them). As of December 2026 the Node 24
+majors of the Pages actions are `actions/checkout@v7`,
+`actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` and
+`actions/deploy-pages@v5`. Check for newer ones with
+`gh api repos/actions/<name>/releases/latest --jq .tag_name`. One catch:
+`upload-pages-artifact` v4+ **leaves dotfiles out** of the deployed site.
+Run `find public -name '.*'`. A lone `.nojekyll` is fine to lose (it only
+matters for branch-based Jekyll deploys). Anything else, such as
+`.well-known/`, needs `include-hidden-files: true` on that step. Commit this
+separately from the theme bump, and confirm the next run shows no
+annotations.
+
 ---
 
 ## Update path (site already post-unification)
@@ -363,6 +378,14 @@ Each step is tagged with the levels that need it.
    else moved. **Any other HTML diff is a stop-and-investigate signal** —
    check the changelog for what the new version intentionally changed before
    assuming it's a regression.
+
+   **If the range touches `assets/css/`, diff the CSS too.** `compare.sh`
+   won't do it, so copy `public/css/main*.css` aside right after
+   `baseline.sh` and `cmp` it against the new build's. A pure refactor of
+   the SCSS should be byte-identical. The other preset can be checked
+   without editing config: `HUGO_PARAMS_STYLE_PRESET=uw-serif hugo
+   --baseURL / -d <dir> --quiet` (or `mainroad-sans`). Do this before and
+   after the bump.
 
    When a diff *is* expected, verify its *shape*, not just its existence. A
    one-line theme change should produce one changed line per page and nothing
@@ -735,6 +758,18 @@ site-facing version: what you need to *do* when crossing each point, not why.
   locally and in CI. That holds **even if the site stays on Hugo 0.165**;
   `hugo_extended`'s built-in LibSass is no longer used. Setup, error message
   and checks: "Hugo-version drift" above.
+- **Hugo 0.169 deprecation fixes (`1486258`).** The theme no longer reads
+  `.Params.description` / `.Params.summary` (now `.Description` /
+  `.RawSummary`). No output change. Nothing to do unless the build still
+  warns about a file in the *site's* `layouts/`. Then make the same swap
+  there (see "Hugo-version drift").
+- **No more Sass `@import` (`dd65e82`).** `main.scss` now has Hugo paste in
+  the preset and partials instead of `@import`ing them, which removes the four
+  `DEPRECATED [import]` warnings. Compiled CSS is byte-identical for both
+  presets. Nothing to do. A site's own `customCSS` files are compiled
+  separately: if they use `@import` they still warn, and the same trick
+  (or `@use`) fixes them. After this, a clean site build should show **zero**
+  warnings.
 
 ## What this guide doesn't cover yet
 
