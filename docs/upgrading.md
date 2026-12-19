@@ -198,10 +198,13 @@ following have already been needed on other 559Theme sites:
   `brew install sass/sass/sass` (builds from source; needs the
   `dart-lang/dart` tap and the Dart SDK at build time). **CI needs it too**:
   see the Dart Sass step in 765-26's `.github/workflows/hugo.yml` for a
-  copyable version. Expect four `DEPRECATED [import]` warnings from
-  `main.scss`; they are harmless for now (they only fail under Dart Sass 3).
-  Expect `main.css` to differ slightly from a LibSass build (formatting and
-  number precision), so check pages by eye rather than diffing the CSS.
+  copyable version. Theme versions from `d214248` up to `1486258` also emit
+  four `DEPRECATED [import]` warnings from `main.scss`. They are harmless, and
+  later versions drop them: Hugo now pastes the SCSS partials into `main.scss`
+  instead of Sass `@import`ing them, which produces byte-identical CSS. A
+  site's own `customCSS` files that use `@import` will still warn. Expect
+  `main.css` to differ slightly from a LibSass build (formatting and number
+  precision), so check pages by eye rather than diffing the CSS.
 
 - **Unset `baseURL` now defaults to `https://example.org/` (by Hugo 0.172).**
   A site with no `baseURL` in `hugo.toml` gets `https://example.org/…` links

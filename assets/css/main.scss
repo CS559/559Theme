@@ -5,9 +5,16 @@
 // (resources.ExecuteAsTemplate, from _partials/head/stylesheet.html). Keep all
 // Hugo template actions confined to this file: it turns Hugo params into SCSS
 // variables, picks a style preset, then hands off to pure-SCSS partials that
-// standard SCSS tooling can lint. Everything it imports (presets/*, _style,
+// standard SCSS tooling can lint. Everything it pulls in (presets/*, _style,
 // _559, _v2menu) is plain SCSS with no templating and no theme-style branches.
 // (Comments here use // so they are stripped from the compiled CSS.)
+//
+// The partials are pasted in by Hugo (resources.Get ... .Content), not with
+// Sass @import: @import is deprecated and goes away in Dart Sass 3.0, and its
+// replacement (@use) gives each file a private scope, which would break the
+// shared variables the partials rely on. Pasting keeps one global scope and
+// the same order. Side effect: Sass error line numbers refer to this combined
+// file, not the partial. Partials stay standalone-lintable as before.
 // ============================================================================
 
 // --- Palette: shared across presets, driven by Hugo params --------------
@@ -40,9 +47,9 @@ $widget-background: {{ .Site.Params.widgetBackground | default "#f7f7f7" }};
 {{ end }}
 {{ if not $preset }}{{ $preset = "uw-serif" }}{{ end }}
 {{ if not (in $known $preset) }}{{ warnf "559Theme: unknown style preset %q; falling back to uw-serif." $preset }}{{ $preset = "uw-serif" }}{{ end }}
-@import "presets/{{ $preset }}";
+{{ (resources.Get (printf "css/presets/_%s.scss" $preset)).Content }}
 
 // --- Pure SCSS partials (lintable, no templating) -----------------------
-@import "style";
-@import "559";
-@import "v2menu";
+{{ (resources.Get "css/_style.scss").Content }}
+{{ (resources.Get "css/_559.scss").Content }}
+{{ (resources.Get "css/_v2menu.scss").Content }}
