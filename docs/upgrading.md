@@ -176,6 +176,44 @@ following have already been needed on other 559Theme sites:
   already uses `{{% %}}`, the offending call is almost certainly a stray typo,
   and the fix is to match the delimiter, not to touch the template.
 
+- **Dart Sass is now required (theme change + Hugo 0.172).** The theme
+  compiles its SCSS with Dart Sass explicitly (`css.Sass` with
+  `transpiler = "dartsass"`). LibSass, the old default, exists only in
+  `hugo_extended` builds, and Homebrew's `hugo` is no longer extended
+  (0.165.0 was, 0.172.4 is not). Without a usable Dart Sass, the build fails
+  with `TOCSS-DART: failed to transform "css/main.scss" … got unexpected EOF
+  when executing "sass"`. Ignore the permissions advice in that message; the
+  usual cause is the wrong `sass` on PATH. Hugo needs a **native** Dart Sass
+  that supports `sass --embedded`. The npm `sass` package is pure JavaScript
+  (`sass --version` says "compiled with dart2js") and does not:
+
+  ```sh
+  which -a sass                # if several, the first one is what Hugo uses
+  sass --embedded --version    # must print JSON, not "unavailable in pure JS mode"
+  ```
+
+  Fixes, pick one: `npm install -g sass-embedded` (official; bundles a native
+  binary; remove any npm `sass` first, using the npm that installed it), the
+  standalone release from github.com/sass/dart-sass/releases, or
+  `brew install sass/sass/sass` (builds from source; needs the
+  `dart-lang/dart` tap and the Dart SDK at build time). **CI needs it too**:
+  see the Dart Sass step in 765-26's `.github/workflows/hugo.yml` for a
+  copyable version. Expect four `DEPRECATED [import]` warnings from
+  `main.scss`; they are harmless for now (they only fail under Dart Sass 3).
+  Expect `main.css` to differ slightly from a LibSass build (formatting and
+  number precision), so check pages by eye rather than diffing the CSS.
+
+- **Unset `baseURL` now defaults to `https://example.org/` (by Hugo 0.172).**
+  A site with no `baseURL` in `hugo.toml` gets `https://example.org/…` links
+  in local builds wherever the theme uses `.Permalink` (recent-posts widget,
+  RSS, alias redirects). CI is unaffected if it passes `--baseURL`, as the
+  GitHub Pages workflow does. Set `baseURL` if you build `public/` locally.
+
+- **Relative Markdown links are now resolved (by Hugo 0.172).** `[x](file.csv)`
+  and `[x](#anchor)` in content render as root-relative URLs
+  (`/section/page/file.csv`, `/section/page/#anchor`). The links still work;
+  just expect them in a before/after diff.
+
 - **If your local Hugo surfaces anything else** — any build error or warning
   beyond these known ones — **stop and confirm with whoever's directing the
   work before working around it.** Hugo-version drift is open-ended in a way
@@ -680,6 +718,11 @@ site-facing version: what you need to *do* when crossing each point, not why.
   `rimage` has no raw external `src="https://…"` mode; the rare figure that
   points at an external URL (none in the course sites) should stay on Hugo's
   built-in `figure` with `src=`.
+- **Dart Sass required.** The theme now names Dart Sass as its SCSS compiler,
+  so every site that takes this update needs a native Dart Sass `sass` on PATH,
+  locally and in CI. That holds **even if the site stays on Hugo 0.165**;
+  `hugo_extended`'s built-in LibSass is no longer used. Setup, error message
+  and checks: "Hugo-version drift" above.
 
 ## What this guide doesn't cover yet
 

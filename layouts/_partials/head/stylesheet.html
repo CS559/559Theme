@@ -1,9 +1,15 @@
-{{ $style := resources.Get "css/main.scss" | resources.ExecuteAsTemplate "css/main.scss" . | css.Sass -}}
+{{/* Dart Sass, named explicitly. LibSass (the old default) exists only in
+     hugo_extended builds, is end-of-life, and Homebrew's hugo is no longer
+     extended (0.165.0 was; 0.172.4 is not). Naming the transpiler makes
+     every Hugo version compile the same way. Requires a native Dart Sass
+     `sass` on PATH - see docs/upgrading.md, "Hugo-version drift". */ -}}
+{{ $sassOpts := dict "transpiler" "dartsass" -}}
+{{ $style := resources.Get "css/main.scss" | resources.ExecuteAsTemplate "css/main.scss" . | css.Sass $sassOpts -}}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}">
 
 {{/* gleicher - make customCSS work correctly using SASS*/}}
 {{ $dot := . -}}
 {{ range .Site.Params.customCSS -}}
-{{ $style := resources.Get . | resources.ExecuteAsTemplate . $dot | css.Sass }}
+{{ $style := resources.Get . | resources.ExecuteAsTemplate . $dot | css.Sass $sassOpts }}
 <link rel="stylesheet" href="{{ $style.RelPermalink }}" crossorigin="anonymous">
 {{- end -}}
