@@ -226,12 +226,27 @@ following have already been needed on other 559Theme sites:
   make the same swap there. Find them with
   `grep -rn 'Params\.[Dd]escription\|Params\.[Ss]ummary' layouts/`.
 
+  **This fix makes Hugo 0.169 the theme's minimum.** `.RawSummary` doesn't
+  exist in older Hugo, so from `1486258` on the theme fails on Hugo 0.165
+  (`summary.html … can't evaluate field RawSummary in type
+  *hugolib.pageState`). You can't take the theme update while staying on the
+  old Hugo.
+
 - **If your local Hugo surfaces anything else** — any build error or warning
   beyond these known ones — **stop and confirm with whoever's directing the
   work before working around it.** Hugo-version drift is open-ended in a way
   the theme changelog isn't. (This list only grows because someone hit an
   "anything else" case, resolved it, and added it here — if you resolve a new
   one, do the same.)
+
+**Separating the two axes when the theme needs the new Hugo.** If the
+target theme won't build on your old Hugo, you can't change one axis at a
+time in the obvious order. Pick the last theme commit that builds on both
+versions as a midpoint (`d214248` for the 0.165 → 0.169+ crossing), then
+diff three steps: old theme → midpoint on the old Hugo (theme only),
+old → new Hugo at the midpoint (Hugo only), midpoint → target on the new
+Hugo (theme only). Build each into its own directory with `-d`, using the
+old Hugo binary by its full path.
 
 **Then bring CI in line with what you verified.** Update the pinned
 `HUGO_VERSION` (or Hugo-install step) in `.github/workflows/*.yml` to match
@@ -755,12 +770,16 @@ site-facing version: what you need to *do* when crossing each point, not why.
   built-in `figure` with `src=`.
 - **Dart Sass required.** The theme now names Dart Sass as its SCSS compiler,
   so every site that takes this update needs a native Dart Sass `sass` on PATH,
-  locally and in CI. That holds **even if the site stays on Hugo 0.165**;
-  `hugo_extended`'s built-in LibSass is no longer used. Setup, error message
+  locally and in CI. `hugo_extended`'s built-in LibSass is no longer used.
+  This commit (`d214248`) on its own still builds on Hugo 0.165, but the
+  next entry raises the minimum to 0.169, so a site taking current master
+  must move Hugo too. Setup, error message
   and checks: "Hugo-version drift" above.
-- **Hugo 0.169 deprecation fixes (`1486258`).** The theme no longer reads
-  `.Params.description` / `.Params.summary` (now `.Description` /
-  `.RawSummary`). No output change. Nothing to do unless the build still
+- **Hugo 0.169 deprecation fixes (`1486258`) — REQUIRED: Hugo 0.169 or
+  later.** The theme no longer reads `.Params.description` /
+  `.Params.summary` (now `.Description` / `.RawSummary`). No output change,
+  but `.RawSummary` doesn't exist before Hugo 0.169, so the theme no longer
+  builds on older Hugo. Upgrade Hugo locally and in CI along with the theme. Nothing to do unless the build still
   warns about a file in the *site's* `layouts/`. Then make the same swap
   there (see "Hugo-version drift").
 - **No more Sass `@import` (`dd65e82`).** `main.scss` now has Hugo paste in
