@@ -63,7 +63,7 @@
 		{{ $summary | safeHTML }}
 		{{- end }}
 		{{- if .Site.Params.myreadmore | default true }}
-		{{- if or .Truncated .Params.summary }}
+		{{- if or .Truncated .RawSummary }}
 		<span class="summary__readmore"><a href="{{ .RelPermalink }}">{{ T "read_more" }}</a></span>
 		{{- else }}
 		<span class="summary__readmore"><a href="{{ .RelPermalink }}">Read formatted page...</a></span>
@@ -71,7 +71,7 @@
 		{{- end }}
 		</div>
 	{{- if .Site.Params.readmore }}
-	{{- if or .Truncated .Params.summary }}
+	{{- if or .Truncated .RawSummary }}
 	<div class="list__footer clearfix">
 		<a class="list__footer-readmore btn" href="{{ .RelPermalink }}">{{ T "read_more" }}</a>
 	</div>

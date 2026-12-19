@@ -214,6 +214,15 @@ following have already been needed on other 559Theme sites:
   (`/section/page/file.csv`, `/section/page/#anchor`). The links still work;
   just expect them in a before/after diff.
 
+- **`.Params.description` / `.Params.summary` deprecated (Hugo 0.169+).**
+  Reading these front matter fields through `.Params` now warns
+  (`Using .Params.summary … deprecated in Hugo 0.169.0 … Use .RawSummary
+  instead`). The theme itself is fixed (`head.html` uses `.Description`,
+  `summary.html` uses `.RawSummary`), with no change in output. If the warning
+  still names a file under the *site's* `layouts/`, that's a site override:
+  make the same swap there. Find them with
+  `grep -rn 'Params\.[Dd]escription\|Params\.[Ss]ummary' layouts/`.
+
 - **If your local Hugo surfaces anything else** — any build error or warning
   beyond these known ones — **stop and confirm with whoever's directing the
   work before working around it.** Hugo-version drift is open-ended in a way
