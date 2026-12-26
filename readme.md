@@ -263,8 +263,11 @@ preset = "uw-serif"               # or "mainroad-sans" - see "Style presets" abo
 
 You do need to either set `baseURL` or use `hugo --baseURL` even if everything uses relative paths, as the `index.json` (used for text search) does not.
 
-There's also a weird thing with baseURL for GitHub pages - so you probably need
-to set the Params.errorBase to the "real" baseURL (especially when baseURL is "")
+If the site is built with `hugo --baseURL` (as a GitHub Pages workflow does) and
+`hugo.toml` has no `baseURL`, set `params.errorBase` to the site's full address.
+Only the Canvas script `tools/fill-quiz-from-page.py` reads it, to link quizzes
+to their pages (see [`docs/canvas-tools.md`](docs/canvas-tools.md)). It no longer
+affects the built site: it used to set a `<base>` for 404 pages.
 
 ## for the talks and videos
 
