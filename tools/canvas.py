@@ -33,7 +33,7 @@ class CanvasConfigError(Exception):
 
 
 class CanvasAPIError(Exception):
-    """Raised when a Canvas GET returns an HTTP error (bad token, path, course...)."""
+    """Raised when a Canvas request returns an HTTP error (bad token, path, course...)."""
 
 
 def _find_site_root(start: Path) -> Path:
@@ -79,7 +79,7 @@ def _decode_json(r: requests.Response, path: str):
         return None
 
 
-def _check_status(r: requests.Response, path: str):
+def _check_status(r: requests.Response, path: str, method: str = "GET"):
     """Raise CanvasAPIError for a non-2xx response, with Canvas's message if any."""
     if r.ok:
         return
@@ -90,8 +90,8 @@ def _check_status(r: requests.Response, path: str):
                            for e in errors) if isinstance(errors, list) else str(errors or body)
     except ValueError:
         detail = r.text[:200]
-    raise CanvasAPIError("GET {} failed: HTTP {} {}: {}".format(
-        path, r.status_code, r.reason, detail))
+    raise CanvasAPIError("{} {} failed: HTTP {} {}: {}".format(
+        method, path, r.status_code, r.reason, detail))
 
 
 def _get_paginated(session: requests.Session, server: str, path: str, *, max_pages: int = 250,
@@ -166,6 +166,7 @@ class Canvas:
         return _get_paginated(self._session, self.server, path, params=params)
 
     def _put_or_post(self, method: str, path: str, data, verbose: bool = False, *, json_data: bool = False):
+        """PUT/POST/DELETE `path`. Raises CanvasAPIError if Canvas rejects it."""
         url = _build_url(self.server, path)
         if verbose:
             print("URL:", url)
@@ -174,7 +175,8 @@ class Canvas:
         r = self._session.request(method, url, timeout=TIMEOUT, **kwargs)
         if verbose:
             print("Got back:", r)
-        return r.json()
+        _check_status(r, path, method)
+        return _decode_json(r, path) if r.content else None
 
     def put(self, path: str, *, data=None, verbose: bool = False):
         return self._put_or_post("PUT", path, data or {}, verbose)

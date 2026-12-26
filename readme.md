@@ -99,6 +99,13 @@ in-workspace site actually uses, see `NOTES-usage.md`
 (`tools/usage-matrix.py`). Deprecation policy and the deprecated-usage checker:
 [`docs/deprecation.md`](docs/deprecation.md).
 
+## Canvas tools
+
+`tools/` has scripts for courses that use Canvas: generating the site's data
+files, filling surveys and quizzes from files in the course repo, and saving a
+log of the whole course. Start with
+[`docs/canvas-tools.md`](docs/canvas-tools.md).
+
 ## Math
 
 `math` (inline) and `displaymath` (numbered display equations, with `eqref`

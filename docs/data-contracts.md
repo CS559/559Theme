@@ -312,6 +312,9 @@ Unknown key → build error.
 
 ## Regenerating the data
 
+For setting up Canvas access and the other Canvas scripts, see
+[canvas-tools.md](canvas-tools.md).
+
 Run the generators from anywhere inside the course repo. They write straight
 into the site's `data/` directory:
 
